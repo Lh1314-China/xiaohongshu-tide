@@ -1,7 +1,7 @@
-# 小红书潮（xiaohongshu-tide）v0.1.0
+# 小红书潮（xiaohongshu-tide）v0.1.1
 
 - 仓库：<https://github.com/Lh1314-China/xiaohongshu-tide>
-- 状态：首版 · 2026-12-20 发布（npm / GitHub）；接口验证状态见「接口台账」与「未验证清单」
+- 状态：维护版 0.1.1 · 2026-12-20 发布（首版 0.1.0 同日；本次修复 xsec_token 打开、评论输入/发送选择器）；接口验证状态见「接口台账」与「未验证清单」
 
 把小红书接进 DSH：搜索、笔记详情、评论、博主资料、发现流、图文笔记 CDP 发布（默认干跑）、点赞/收藏/评论（默认关）、巡检历史墙/记忆/日记与月报归档、模型线路自动发现、风控熔断、总闸/静默时段与负责会话唤醒。
 
@@ -42,7 +42,7 @@ dsh plugin --profile <你的 profile> add github:Lh1314-China/xiaohongshu-tide
 | `xhs_post_image` | 图文笔记发布 | 干跑默认开 |
 | `xhs_like` | 点赞 | likeOn 默认关 |
 | `xhs_fav` | 收藏 | favOn 默认关 |
-| `xhs_comment` | 评论 | commentOn 默认关 |
+| `xhs_comment` | 评论 | commentOn 默认关；CDP 评论输入/发送已真机校准（成功以评论区出现原文核对，可能遇平台安全验证拼图） |
 | `xhs_inbox_pending` | 唤醒待处理事件 | — |
 | `xhs_inbox_ack` | 确认待处理事件 | — |
 
@@ -178,7 +178,7 @@ Get-ChildItem index.js,client.js,lib\*.js | ForEach-Object { node --check $_.Ful
 2. **DOM 兜底依赖页面结构**：搜索/发现/笔记/评论/博主已实测；页面改版可能失效（失败会如实报错）。视频笔记能读正文/评论/赞藏评，直链视频地址页面未暴露
 3. **图文真实发布**：本插件未复测；流程/选择器来自既往已真发适配器的记录
 4. **审核中判定**：成功页不等于公开可见，需人工去笔记管理页核对
-5. **互动（点赞/收藏/评论）**：CDP 页面选择器未校准，找不到按钮会如实报错
+5. **互动（点赞/收藏/评论）**：评论输入/发送已真机校准（`#content-textarea`、`.engage-bar button.btn.submit`；成功要求评论区出现原文；平台可能弹滑块安全验证，此时如实停手不绕）；点赞/收藏选择器仍未校准，找不到按钮会如实报错
 6. **登录**：面板扫码/打开登录页与登录态探针已实测（含「cookie 存在但页面仍显示登录框」的误报防护）；in→out 跳变逻辑仅单测
 7. **唤醒真机投递**（sessionController.prompt）、**模型真机线路**：仅假实现覆盖
 8. **外部签名服务**（xhs-api）：未部署未连接

@@ -251,9 +251,9 @@ export function apply(ctx, config) {
       await appendRunLog(dataDir, {
         ts: new Date().toISOString(),
         type: `interact-${kind}`,
-        ok: true,
+        ok: result?.ok !== false,
         id: String(id ?? ''),
-        unverified: true,
+        unverified: !(result && result.verified === true),
       }).catch(() => {})
       return losslessJson(result)
     } catch (e) {
@@ -599,7 +599,7 @@ export function apply(ctx, config) {
   register({
     name: 'xhs_comment',
     description:
-      '在一条笔记下发表评论。默认关（commentOn=false）；真实执行需面板打开评论开关且 dry:false + confirm:true + allowWrites:true。CDP 页面操作，未实测（unverified）。',
+      '在一条笔记下发表评论。默认关（commentOn=false）；真实执行需面板打开评论开关且 dry:false + confirm:true + allowWrites:true。CDP 页面操作（2026-12-20 登录态真机校准：评论框 #content-textarea、发送 .engage-bar button.btn.submit；成功以评论区出现原文校验；平台可能弹安全验证拼图，失败如实报错）。',
     parameters: toToolParameters({
       id: { type: 'string', description: '笔记 id', required: true },
       text: { type: 'string', description: '评论内容（≤500 字）', required: true },
@@ -1794,7 +1794,7 @@ async function doInteractPublic(settings, locks, deps, kind, { id, text, dry, co
     if (kind === 'like') result = await likeNote({ cdp, id, action: 'like' })
     else if (kind === 'fav') result = await favNote({ cdp, id, action: 'fav' })
     else result = await commentNote({ cdp, id, text })
-    await appendRunLog(deps.dataDir, { ts: new Date().toISOString(), type: `interact-${kind}`, ok: true, id, unverified: true }).catch(() => {})
+    await appendRunLog(deps.dataDir, { ts: new Date().toISOString(), type: `interact-${kind}`, ok: result?.ok !== false, id, unverified: !(result && result.verified === true) }).catch(() => {})
     return result
   } finally {
     locks.release('write')

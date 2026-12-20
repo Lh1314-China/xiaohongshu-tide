@@ -577,7 +577,7 @@ window.__ModuleLoader__.load({
         ),
         h('div', { className: 'xhst-field' },
           h('label', null, '本地图片绝对路径（每行一张，1–18 张）'),
-          h('textarea', { className: 'xhst-area', value: images, onChange: (e) => setImages(e.target.value), placeholder: 'D:\\pictures\\a.jpg\nD:\\pictures\\b.png' }),
+          h('textarea', { className: 'xhst-area', value: images, onChange: (e) => setImages(e.target.value), placeholder: 'dataDir\\pictures\\a.jpg\ndataDir\\pictures\\b.png' }),
         ),
         h('div', { className: 'xhst-quick-row', style: { marginBottom: 10 } },
           Switch({
