@@ -48,6 +48,8 @@ import {
   validateNotePost,
   validateImageFiles,
   VIDEO_NOTE_STATUS,
+  PUBLISH_IMAGE_CALIBRATED,
+  PUBLISH_STATUS,
 } from './lib/publish.js'
 import { likeNote, favNote, commentNote } from './lib/interact.js'
 import { runPatrol } from './lib/patrol.js'
@@ -475,7 +477,7 @@ export function apply(ctx, config) {
   register({
     name: 'xhs_post_image',
     description:
-      '发一条小红书图文笔记。默认干跑（dry=true，只做本地校验不发布、不开页面）；真实发布需 dry:false + confirm:true，且面板「写闸门」已打开（allowWrites），并过风控冷却/单飞锁/每日额度。标题 ≤20 字超长报错不静默截断；正文 ≤1000 字；图 1–18 张（本地路径，必须是 dataDir 或 settings.imageRoots 下的普通文件，拒绝符号链接/目录，校验图片魔数，单张 ≤20MB）。发布成功页只是审核中，插件保守判定 verified:false。',
+      '发一条小红书图文笔记。默认干跑（dry=true，只做本地校验不发布、不开页面）；真实发布需 dry:false + confirm:true，且面板「写闸门」已打开（allowWrites），并过风控冷却/单飞锁/每日额度。标题 ≤20 字超长报错不静默截断；正文必填 ≤1000 字；图 1–18 张（本地路径，必须是 dataDir 或 settings.imageRoots 下的普通文件，拒绝符号链接/目录，校验图片魔数，单张 ≤20MB；平台上传入口 accept 仅 .jpg/.jpeg/.png/.webp）。流程：fresh 页 → 真鼠标点「上传图文」tab → 图片上传入口 input.upload-input[type=file] → 上传 1–18 张 → 等编辑器（标题 input / tiptap 编辑器；DOM 已渲染但被内部滚动容器滚出视口也算已出现）→ 填标题前若标题不在视口先 scrollIntoView(block:center,inline:nearest,behavior:instant) 并等约 180ms 重读 rect 校验 → 填标题并回读核对 → 重新读取诊断，正文编辑器不在视口先 scrollIntoView 再填正文（滚动无效报 ERR_TITLE_OFFSCREEN / ERR_BODY_EDITOR_OFFSCREEN，带 rect/scroll 诊断）→ 发布键可见且非 disabled → 滚动进视口后真鼠标点 xhs-publish-btn 右侧红色「发布」区（rect.x+width*0.62、rect.y+height*0.66；其他候选 .publishBtn/.publish-btn 按中心）→ 等成功判据（/publish/success、published=true 或成功文案）；登录拦截/风控验证/入口缺失/按钮禁用/坐标越界/超时都会带诊断明确抛错。2026-12-20 真机已走通到提交成功：返回 ok:true、submitted:true、calibrated:true、unverified:false、stage:"submitted-review"，但成功页只是审核中，公开可见仍保守 verified:false，需人工核对。',
     parameters: toToolParameters({
       title: { type: 'string', description: '笔记标题，≤20 字（超长直接报错）' },
       body: { type: 'string', description: '笔记正文，≤1000 字' },
@@ -516,6 +518,10 @@ export function apply(ctx, config) {
             ok: true,
             dry: true,
             verified: false,
+            unverified: true,
+            calibrated: PUBLISH_IMAGE_CALIBRATED,
+            submitted: false,
+            publicVisible: false,
             title: valid.title,
             bodyLength: valid.body.length,
             images: valid.images.length,
@@ -1042,6 +1048,18 @@ async function buildState(deps) {
       videoNote: VIDEO_NOTE_STATUS,
       wakeTypesAvailable: ['publish', 'patrol'],
     },
+    publishCalibration: {
+      imageNote: {
+        status: PUBLISH_STATUS,
+        calibrated: PUBLISH_IMAGE_CALIBRATED,
+        submitted: true,
+        publicVisible: false,
+        click: { selector: 'xhs-publish-btn', ratioX: 0.62, ratioY: 0.66 },
+        evidence:
+          '2026-12-20 真机：点 xhs-publish-btn 右侧 0.62/0.66 坐标（rect [222,712,680,90] → 约 643,771）→ 跳转 /publish/success「发布成功」；真实提交 1 条图文（1 张图）成功进入审核中',
+        note: 'PUBLISH_STATUS=verified 指真实提交成功已真机校准；成功页只是审核中，公开可见仍保守 verified:false，需人工核对',
+      },
+    },
     at: new Date().toISOString(),
   }
 }
@@ -1156,7 +1174,9 @@ function mountRoutes(server, deps) {
       const out = await fn({ body, req, url, method: (req?.method || 'GET').toUpperCase() })
       send(res, out?.body ?? out, out?.status ?? 200)
     } catch (e) {
-      send(res, { error: String(e?.message ?? e).slice(0, 600) }, 500)
+      const body = { error: String(e?.message ?? e).slice(0, 1200) }
+      if (e?.code) body.code = String(e.code)
+      send(res, body, 500)
     }
   }
 
@@ -1395,6 +1415,10 @@ function mountRoutes(server, deps) {
               ok: true,
               dry: true,
               verified: false,
+              unverified: true,
+              calibrated: PUBLISH_IMAGE_CALIBRATED,
+              submitted: false,
+              publicVisible: false,
               title: valid.title,
               bodyLength: valid.body.length,
               images: valid.images.length,

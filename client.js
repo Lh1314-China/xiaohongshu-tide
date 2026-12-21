@@ -558,7 +558,7 @@ window.__ModuleLoader__.load({
         setBusy(true)
         try {
           const r = await postJson('/__xhs/publish', { title, body, images: imgs, dry, confirm })
-          toast('ok', r.note || (r.dry ? '干跑完成' : '已提交（审核中，verified:false）'))
+          toast('ok', r.note || (r.dry ? '干跑完成' : '已提交（审核中，提交成功已真机校准；公开可见仍 verified:false，请人工核对）'))
           reload()
         } catch (e) {
           toast('bad', String(e?.message ?? e))
@@ -572,11 +572,11 @@ window.__ModuleLoader__.load({
           h('input', { className: 'xhst-input', value: title, maxLength: 60, onChange: (e) => setTitle(e.target.value), placeholder: '笔记标题' }),
         ),
         h('div', { className: 'xhst-field' },
-          h('label', null, `正文（≤1000 字；当前 ${body.length}/1000）`),
+          h('label', null, `正文（必填，≤1000 字；当前 ${body.length}/1000）`),
           h('textarea', { className: 'xhst-area', value: body, onChange: (e) => setBody(e.target.value), placeholder: '笔记正文…' }),
         ),
         h('div', { className: 'xhst-field' },
-          h('label', null, '本地图片绝对路径（每行一张，1–18 张）'),
+          h('label', null, '本地图片绝对路径（每行一张，1–18 张；平台仅支持 jpg/jpeg/png/webp）'),
           h('textarea', { className: 'xhst-area', value: images, onChange: (e) => setImages(e.target.value), placeholder: 'dataDir\\pictures\\a.jpg\ndataDir\\pictures\\b.png' }),
         ),
         h('div', { className: 'xhst-quick-row', style: { marginBottom: 10 } },
@@ -594,7 +594,7 @@ window.__ModuleLoader__.load({
           h('button', { className: 'xhst-btn primary', disabled: busy, onClick: submit }, busy ? '处理中…' : '发布'),
         ),
         h('div', { className: 'xhst-faint2', style: { marginBottom: 12 } },
-          `真实发布三重闸：dry:false + 勾选确认 + 面板「写闸门」打开（当前 allowWrites=${cfg.allowWrites === true ? '开' : '关'}），再过风控冷却/单飞锁/每日额度（postPerDay=${cfg.postPerDay ?? 3}）。成功页只是审核中，插件一律 verified:false，请到笔记管理页人工核对。视频笔记未接入。`),
+          `真实发布三重闸：dry:false + 勾选确认 + 面板「写闸门」打开（当前 allowWrites=${cfg.allowWrites === true ? '开' : '关'}），再过风控冷却/单飞锁/每日额度（postPerDay=${cfg.postPerDay ?? 3}）。真实流程：fresh 页 → 点「上传图文」tab → 上传 1–18 张图（平台仅支持 jpg/jpeg/png/webp，插件限 ≤20MB）→ 填标题（≤20 字）与必填正文 → 滚动进视口后真鼠标点 xhs-publish-btn 右侧红色「发布」区（0.62/0.66 坐标，不是 host 中心）→ 等成功判据；登录拦截/风控验证/入口缺失/按钮禁用/坐标越界/超时都会报错并带诊断。2026-12-20 真机已走通到提交成功（submitted:true、calibrated:true、unverified:false、stage:submitted-review）；成功页只是审核中，公开可见仍保守 verified:false，请到笔记管理页人工核对。视频笔记未接入。`),
         h('h4', null, '发布记录'),
         posts.length === 0
           ? h('div', { className: 'xhst-empty' }, '还没有发布记录')
